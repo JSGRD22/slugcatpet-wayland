@@ -9,7 +9,7 @@ Linux Wayland 桌面宠物，让 Rain World 的蛞蝓猫住在你的屏幕上
 ## 运行要求
 
 - Linux 操作系统 (Wayland 混成器环境，例如 Niri, Sway, Hyprland)
-- Python 3.10 或更高版本
+- Python 3.11 或更高版本
 - 初始化时需要在本机已安装 Rain World，且必须包含 Downpour (More Slugcats) DLC
 - 依赖系统级包 `gtk-layer-shell` 协议实现
 
@@ -72,11 +72,13 @@ This project is a fork of the original Windows desktop pet: [lingxiaojun/slugcat
 ## Requirements
 
 - Linux OS (Wayland compositor environment, e.g., Niri, Sway, Hyprland)
-- Python 3.10+
+- Python 3.11+
 - Rain World installed locally, including the Downpour (More Slugcats) DLC
 - System dependency `gtk-layer-shell`
 
 ## Install and run
+
+For a Fedora RPM build, see [packaging/README.md](packaging/README.md).
 
 ```bash
 # Arch Linux
