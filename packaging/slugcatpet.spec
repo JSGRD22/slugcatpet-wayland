@@ -1,4 +1,10 @@
 %global debug_package %{nil}
+%bcond venv 0
+%if %{with venv}
+%{!?build_python:%{error:Define build_python with the build virtualenv's Python path}}
+%global python3_version %(%{python3} -c 'import sys; print("%s.%s" % sys.version_info[:2])')
+%global python3_sitelib %(%{python3} -c 'import sysconfig; print(sysconfig.get_path("purelib", vars={"base": "/usr", "platbase": "/usr"}))')
+%endif
 %global vendor_dir %{_libdir}/%{name}/vendor
 # Private Python distributions must not advertise system-wide providers.
 %global __provides_exclude_from ^%{_libdir}/%{name}/.*$
@@ -6,16 +12,21 @@
 
 Name:           slugcatpet-wayland
 Version:        0.1.2
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Rain World slugcat desktop pet for Wayland
 License:        MIT AND Apache-2.0 AND BSD-3-Clause
 URL:            https://github.com/LanRhyme/slugcatpet-wayland
 Source0:        %{name}-%{version}.tar.gz
 Source1:        %{name}-vendor.tar.gz
 
+%if %{with venv}
+BuildRequires:  python3
+%else
 BuildRequires:  python3-devel
 BuildRequires:  pyproject-rpm-macros
+%endif
 BuildRequires:  desktop-file-utils
+BuildRequires:  python3-packaging
 # Required for the import checks as well as at runtime.
 BuildRequires:  python3-pyside6 >= 6.10
 BuildRequires:  python3-numpy >= 2.3
@@ -54,15 +65,25 @@ for first-run sprite extraction. Game assets are not included.
 %autosetup
 tar -xzf %{SOURCE1}
 
+%if %{without venv}
 %generate_buildrequires
 %pyproject_buildrequires -R
+%endif
 
 %build
+%if %{with venv}
+"%{build_python}" -m pip wheel --no-deps --no-build-isolation --no-index --wheel-dir dist .
+%else
 %pyproject_wheel
+%endif
 
 %install
+%if %{with venv}
+"%{build_python}" -m installer --destdir=%{buildroot} --prefix=%{_prefix} dist/*.whl
+%else
 %pyproject_install
 %pyproject_save_files slugcatpet
+%endif
 mkdir -p %{buildroot}%{vendor_dir}
 cp -a vendor/. %{buildroot}%{vendor_dir}/
 
@@ -92,13 +113,19 @@ from gi.repository import Gtk, GtkLayerShell
 import cairo
 from PySide6 import QtCore, QtGui, QtWidgets, QtNetwork
 import UnityPy
+from UnityPy import UnityPyBoost
 from UnityPy.export import Texture2DConverter
 import texture2ddecoder
+import etcpak
+import astc_encoder
 from importlib.metadata import distribution
+from pathlib import Path
 from packaging.requirements import Requirement
 from slugcatpet._paths import resource_dir
 assert (resource_dir() / "layouts/saint.json").is_file()
 assert (resource_dir() / "icons/check.svg").is_file()
+assert not (resource_dir() / "assets").exists()
+assert not (Path(UnityPy.__file__).parent.parent / "fmod_toolkit/libfmod").exists()
 assert UnityPy.__version__ == "1.25.3"
 assert len(texture2ddecoder.decode_bc1(bytes(8), 4, 4)) == 64
 for name in ("slugcatpet", "UnityPy", "texture2ddecoder", "etcpak",
@@ -109,7 +136,13 @@ for name in ("slugcatpet", "UnityPy", "texture2ddecoder", "etcpak",
             assert distribution(requirement.name).version in requirement.specifier, value
 PY
 
+%if %{with venv}
+%files
+%{python3_sitelib}/slugcatpet/
+%{python3_sitelib}/slugcatpet-*.dist-info/
+%else
 %files -f %{pyproject_files}
+%endif
 %license LICENSE
 %doc README.md
 %doc %{_docdir}/%{name}/PACKAGING.md
@@ -119,5 +152,8 @@ PY
 %{_datadir}/icons/hicolor/scalable/apps/slugcatpet-wayland.svg
 
 %changelog
+* Sat Dec 12 2026 Slugcat Pet contributors - 0.1.2-2
+- Support Fedora 45 builds using the checkout's virtualenv.
+
 * Mon Nov 09 2026 Slugcat Pet contributors - 0.1.2-1
 - Initial Fedora RPM packaging.

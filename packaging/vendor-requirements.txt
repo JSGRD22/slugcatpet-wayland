@@ -1,4 +1,4 @@
-# Components not supplied by Fedora 44. Other dependencies come from RPMs.
+# Private extraction dependencies. Other dependencies come from Fedora RPMs.
 UnityPy==1.25.3
 texture2ddecoder==1.0.6
 etcpak==0.9.15
